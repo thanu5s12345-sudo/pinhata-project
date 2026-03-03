@@ -1,4 +1,5 @@
 "use client";
+export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,8 @@ export default function Dashboard() {
   }, [user, profile, loading]);
 
   const fetchWardrobe = async () => {
+    if (!user) return;
+
     const q = query(
       collection(db, "wardrobe"),
       where("userId", "==", user.uid)
@@ -81,12 +84,10 @@ export default function Dashboard() {
     const scored = outfits.map((outfit) => {
       let score = 0;
 
-      // Fit match
       if (outfit.fitType === profile.fitType) {
         score += 3;
       }
 
-      // Tag match
       outfit.tags?.forEach((tag: string) => {
         if (userTags.includes(tag.toLowerCase())) {
           score += 2;
@@ -104,6 +105,8 @@ export default function Dashboard() {
   if (!profile) return null;
 
   const handleSaveProfile = async () => {
+    if (!user) return;
+
     const result = await updateUserProfile(user.uid, {
       height,
       fitType,
@@ -127,7 +130,7 @@ export default function Dashboard() {
   };
 
   const handleUpload = async () => {
-    if (!imageFile || !category) {
+    if (!imageFile || !category || !user) {
       alert("Select image and category");
       return;
     }
@@ -159,10 +162,7 @@ export default function Dashboard() {
       />
       <br />
 
-      <select
-        value={fitType}
-        onChange={(e) => setFitType(e.target.value)}
-      >
+      <select value={fitType} onChange={(e) => setFitType(e.target.value)}>
         <option value="">Select Fit</option>
         <option value="Slim">Slim</option>
         <option value="Regular">Regular</option>
@@ -183,9 +183,12 @@ export default function Dashboard() {
 
       <h3>Upload Wardrobe Item</h3>
 
-      <input type="file" onChange={(e) => {
-        if (e.target.files) setImageFile(e.target.files[0]);
-      }} />
+      <input
+        type="file"
+        onChange={(e) => {
+          if (e.target.files) setImageFile(e.target.files[0]);
+        }}
+      />
       <br />
 
       <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -211,17 +214,22 @@ export default function Dashboard() {
       {wardrobeItems.length === 0 ? (
         <p>No items uploaded yet.</p>
       ) : (
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
-          gap: "15px",
-        }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+            gap: "15px",
+          }}
+        >
           {wardrobeItems.map((item) => (
-            <div key={item.id} style={{
-              border: "1px solid #ccc",
-              padding: "10px",
-              borderRadius: "8px",
-            }}>
+            <div
+              key={item.id}
+              style={{
+                border: "1px solid #ccc",
+                padding: "10px",
+                borderRadius: "8px",
+              }}
+            >
               <img
                 src={item.imageBase64}
                 style={{
@@ -231,7 +239,9 @@ export default function Dashboard() {
                   borderRadius: "6px",
                 }}
               />
-              <p><strong>{item.category}</strong></p>
+              <p>
+                <strong>{item.category}</strong>
+              </p>
               <p style={{ fontSize: "12px" }}>
                 {item.tags?.join(", ")}
               </p>
@@ -256,7 +266,8 @@ export default function Dashboard() {
         </ul>
       )}
 
-      <br /><br />
+      <br />
+      <br />
       <button onClick={logoutUser}>Logout</button>
     </div>
   );
